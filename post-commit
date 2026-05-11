@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# post-commit hook — triggers AutoDocs agent
+# Installed by: ~/Projects/tools/install.sh
+
+TOOLS_DIR="$HOME/Projects/tools"
+VENV_PYTHON="$TOOLS_DIR/.venv/bin/python"
+AGENT="$TOOLS_DIR/agent.py"
+
+if [ ! -x "$VENV_PYTHON" ]; then
+    echo "⚠️  AutoDocs: venv not found at $TOOLS_DIR/.venv — run install.sh" >&2
+    exit 0
+fi
+
+# Pass the real work-tree to the agent (GIT_DIR is set by git to .git/)
+export GIT_DIR="$(git rev-parse --git-dir)"
+
+# Run in background so it never blocks the developer's terminal
+nohup "$VENV_PYTHON" "$AGENT" >> "$HOME/.autodocs.log" 2>&1 &
