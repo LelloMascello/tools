@@ -56,6 +56,19 @@ logging.basicConfig(
 )
 log = logging.getLogger("autodocs")
 
+# ── Desktop notifications ─────────────────────────────────────────────────────
+
+def notify(title: str, body: str, urgency: str = "normal") -> None:
+    """Fire a notify-send notification; silently no-ops if the tool is absent."""
+    try:
+        subprocess.run(
+            ["notify-send", "-u", urgency, title, body],
+            check=False,
+            timeout=5,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass  # notify-send not installed or timed out — not a fatal error
+
 # ── Server lifecycle ──────────────────────────────────────────────────────────
 
 def _build_server_cmd() -> list[str]:
@@ -294,6 +307,7 @@ def main() -> None:
     except Exception as e:
         log.error(f"LLM stage failed: {e}")
         print(f"\n⚠️  AutoDocs: {e}\n", file=sys.stderr)
+        notify("AutoDocs ❌ Failed", str(e), urgency="critical")
         return
     finally:
         if server_proc is not None:
@@ -320,6 +334,7 @@ def main() -> None:
         return
 
     push(repo)
+    notify("AutoDocs ✅ Done", f"{repo.name}: README updated and pushed.")
     print("\n✅  AutoDocs: README updated and committed.\n")
 
 
